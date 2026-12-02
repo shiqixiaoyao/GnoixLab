@@ -133,6 +133,9 @@ jobs:
   # 模拟器冒烟：完全不涉及签名，用于二分「代码问题 / 装机链路问题」
   # ═════════════════════════════════════════════════════════════
   smoke:
+    # 迭代期只在手动触发时跑：push 触发的两个 job 会各编译一遍，
+    # 编译错误完全一样，白白多等一轮。出包验证时用 workflow_dispatch 跑全量。
+    if: github.event_name == 'workflow_dispatch'
     runs-on: macos-15
     timeout-minutes: 35
     steps:
