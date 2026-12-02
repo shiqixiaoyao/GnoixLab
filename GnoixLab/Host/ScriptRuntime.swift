@@ -151,7 +151,9 @@ final class ScriptRuntime {
             return "null"
 
         case "info":
-            return Self.jsonString(infoJSON())
+            // 这里必须原样返回 JSON 对象文本：JS 侧是 JSON.parse(__hostCall(...))，
+            // 若再套一层 jsonString 就会变成「字符串的 JSON」，host.info().appVersion 全是 undefined。
+            return infoJSON()
 
         default:
             return "null"
@@ -177,30 +179,29 @@ final class ScriptRuntime {
 
     func render(completion: @escaping (Result<ScriptViewSpec, String>) -> Void) {
         queue.async { [weak self] in
-            guard let self else {
-                DispatchQueue.main.async { completion(.failure("运行时已释放")) }
-                return
-            }
-            let raw = self.ctx.evaluateScript("__render()")?.toString() ?? "null"
-            guard let data = raw.data(using: .utf8) else {
-                DispatchQueue.main.async { completion(.failure("脚本没有返回 JSON")) }
-                return
-            }
-            do {
-                let spec = try JSONDecoder().decode(ScriptViewSpec.self, from: data)
-                let scriptError = spec.error
-                DispatchQueue.main.async {
-                    if let scriptError {
-                        completion(.failure("脚本抛错：\(scriptError)"))
+            // 先把结果算成确定类型，再一次性回主线程。
+            // 别在嵌套闭包里写 completion(.failure(...))：外层闭包没有签名，
+            // 内层拿不到上下文类型，编译器会报 "cannot infer contextual base"。
+            let outcome: Result<ScriptViewSpec, String>
+
+            if let self {
+                let raw = self.ctx.evaluateScript("__render()")?.toString() ?? "null"
+                if let data = raw.data(using: .utf8),
+                   let spec = try? JSONDecoder().decode(ScriptViewSpec.self, from: data) {
+                    if let scriptError = spec.error {
+                        outcome = .failure("脚本抛错：\(scriptError)")
                     } else {
-                        completion(.success(spec))
+                        outcome = .success(spec)
                     }
+                } else {
+                    outcome = .failure("视图 JSON 解析失败或脚本没有返回 JSON\n原始返回：\(String(raw.prefix(200)))")
                 }
-            } catch {
-                let preview = String(raw.prefix(200))
-                DispatchQueue.main.async {
-                    completion(.failure("视图 JSON 解析失败：\(error.localizedDescription)\n原始返回：\(preview)"))
-                }
+            } else {
+                outcome = .failure("运行时已释放")
+            }
+
+            DispatchQueue.main.async {
+                completion(outcome)
             }
         }
     }
