@@ -64,6 +64,14 @@ struct ScriptMeta: Decodable {
     var order: Int?
 }
 
+/// 渲染结果。
+/// 不能用 `Result<ScriptViewSpec, String>` —— Result 的 Failure 必须符合 Error，
+/// String 不符合。这里直接给一个语义更直白的枚举，调用方的 switch 写法不变。
+enum ScriptRenderResult {
+    case success(ScriptViewSpec)
+    case failure(String)
+}
+
 /// 脚本侧日志出口（避免在 init 期让闭包捕获 self）
 final class GnoixScriptLog: GnoixLogging {
     static let shared = GnoixScriptLog()
@@ -177,12 +185,12 @@ final class ScriptRuntime {
 
     // MARK: 求值
 
-    func render(completion: @escaping (Result<ScriptViewSpec, String>) -> Void) {
+    func render(completion: @escaping (ScriptRenderResult) -> Void) {
         queue.async { [weak self] in
             // 先把结果算成确定类型，再一次性回主线程。
             // 别在嵌套闭包里写 completion(.failure(...))：外层闭包没有签名，
             // 内层拿不到上下文类型，编译器会报 "cannot infer contextual base"。
-            let outcome: Result<ScriptViewSpec, String>
+            let outcome: ScriptRenderResult
 
             if let self {
                 let raw = self.ctx.evaluateScript("__render()")?.toString() ?? "null"
