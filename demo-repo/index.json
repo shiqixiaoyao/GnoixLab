@@ -1,0 +1,46 @@
+{
+  "name": "GnoixLab 演示源",
+  "apiVersion": 1,
+  "updatedAt": "2026-12-02",
+  "plugins": [
+    {
+      "id": "hello_js",
+      "name": "你好脚本",
+      "version": "1.1.0",
+      "apiVersion": 1,
+      "kind": "script",
+      "title": "你好脚本",
+      "icon": "hand.wave",
+      "order": 100,
+      "author": "GnoixLab",
+      "details": "脚本插件基础示例：视图 JSON + 动作回调 + 宿主偏好持久化。",
+      "package": "packages/hello.js"
+    },
+    {
+      "id": "sysinfo_js",
+      "name": "环境观测",
+      "version": "1.0.0",
+      "apiVersion": 1,
+      "kind": "script",
+      "title": "环境观测",
+      "icon": "info.circle",
+      "order": 300,
+      "author": "GnoixLab",
+      "details": "只读地展示宿主暴露的设备与版本信息。",
+      "package": "packages/sysinfo.js"
+    },
+    {
+      "id": "demo_native",
+      "name": "原生插件（故意缺二进制）",
+      "version": "1.0.0",
+      "apiVersion": 1,
+      "kind": "native",
+      "title": "缺二进制的原生插件",
+      "icon": "exclamationmark.triangle",
+      "order": 400,
+      "author": "GnoixLab",
+      "details": "安装后加载会失败：插件页会把「找不到动态库」的原始报错显示出来，正好当反面教材。",
+      "package": "packages/native-empty.json"
+    }
+  ]
+}

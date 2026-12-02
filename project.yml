@@ -1,0 +1,108 @@
+name: GnoixLab
+options:
+  bundleIdPrefix: com.shiqixiaoyao
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    # 抗闪退：用较新 Xcode 编译、部署目标却是 iOS 16 时，把 Swift 运行时随包带
+    ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES: "YES"
+
+targets:
+  # ═══════════════════════════════════════════════════════════
+  # 契约层：必须是动态 framework
+  # 插件（SamplePlugin）和宿主（GnoixLab）都链接同一份 PluginKit，
+  # ModuleRegistry.shared 才是同一个单例；否则插件注册进自己那份，宿主看不见。
+  # 这也是上游 BUILD_LIBRARY_FOR_DISTRIBUTION = YES 的意义：稳定 ABI。
+  # ═══════════════════════════════════════════════════════════
+  PluginKit:
+    type: framework
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: PluginKit
+        excludes:
+          - "Info.plist"
+    info:
+      path: PluginKit/Info.plist
+      properties:
+        CFBundleShortVersionString: "1.0.0"
+        CFBundleVersion: "1"
+    settings:
+      base:
+        # 稳定 ABI：插件按此编译，换 Xcode 版本也不会因 Swift ABI 漂移而崩
+        BUILD_LIBRARY_FOR_DISTRIBUTION: "YES"
+        DEFINES_MODULE: "YES"
+        SKIP_INSTALL: "NO"
+
+  # ═══════════════════════════════════════════════════════════
+  # 示例原生插件：真正的第三方插件形态（独立 framework + 入口类）
+  # 运行时被复制到沙盒 Documents/Plugins/ 下，再由宿主 dlopen 加载
+  # ═══════════════════════════════════════════════════════════
+  SamplePlugin:
+    type: framework
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: SamplePlugin
+        excludes:
+          - "Info.plist"
+    info:
+      path: SamplePlugin/Info.plist
+      properties:
+        CFBundleShortVersionString: "1.0.0"
+        CFBundleVersion: "1"
+    dependencies:
+      # 只链接、不内嵌：运行时由宿主从 App.app/Frameworks 拷到沙盒再 dlopen
+      - target: PluginKit
+        embed: false
+    settings:
+      base:
+        SKIP_INSTALL: "NO"
+
+  GnoixLab:
+    type: application
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: GnoixLab
+        excludes:
+          - "Info.plist"
+    dependencies:
+      - target: PluginKit
+        embed: true
+        codeSign: true
+      - target: SamplePlugin
+        embed: true
+        codeSign: true
+    info:
+      path: GnoixLab/Info.plist
+      properties:
+        CFBundleDisplayName: GnoixLab
+        # 版本号写死：XcodeGen 不会把 MARKETING_VERSION 写进 Info.plist
+        CFBundleShortVersionString: "1.0.0"
+        CFBundleVersion: "1"
+        LSRequiresIPhoneOS: true
+        UILaunchScreen: {}
+        # 把沙盒 Documents 暴露给「文件」App：插件目录、launch.phase.txt 都能直接看
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        ITSAppUsesNonExemptEncryption: false
+        # 仓库源允许用户填 http 镜像（国内拉 raw 常常失败），所以放开 ATS
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.shiqixiaoyao.gnoixlab
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1,2"

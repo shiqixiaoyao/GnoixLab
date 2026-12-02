@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "manifest": {
+    "id": "demo_native",
+    "name": "原生插件（故意缺二进制）",
+    "version": "1.0.0",
+    "apiVersion": 1,
+    "entryClass": "DemoNativeEntry",
+    "binaryPath": "DemoNative.framework/DemoNative",
+    "author": "GnoixLab",
+    "details": "这个包故意不带二进制，用来演示宿主在 dlopen 之前就失败，并给出可读原因。"
+  },
+  "files": {
+    "README.txt": "本包不含 DemoNative.framework，安装后必然加载失败。\n失败原因会显示在「插件」页的加载结果里 —— 这就是教学目的。\n"
+  }
+}

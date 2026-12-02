@@ -1,0 +1,15 @@
+# XcodeGen 生成物
+*.xcodeproj
+
+# 构建产物
+build/
+DerivedData/
+*.ipa
+Payload/
+
+# macOS
+.DS_Store
+
+# CI 产出
+build.log
+sim-*.log
