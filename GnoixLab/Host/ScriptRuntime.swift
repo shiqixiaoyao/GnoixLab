@@ -24,7 +24,11 @@ import PluginKit
 
 // MARK: - 视图协议模型
 
-struct ScriptRowSpec: Decodable {
+// 注意：`let id = UUID()` 这种「带初值的 let」不会进 Decodable 的合成 CodingKeys，
+// 所以加 id 不影响 JS 侧的 JSON 结构；但没有它，ForEach 就只能靠 `\.offset`，
+// 而 Swift 的 KeyPath 无法指向元组元素（编译期直接报错），所以必须给它一个真 id。
+struct ScriptRowSpec: Decodable, Identifiable {
+    let id = UUID()
     var kind: String?
     var title: String?
     var value: String?
@@ -32,7 +36,8 @@ struct ScriptRowSpec: Decodable {
     var action: String?
 }
 
-struct ScriptSectionSpec: Decodable {
+struct ScriptSectionSpec: Decodable, Identifiable {
+    let id = UUID()
     var header: String?
     var footer: String?
     var rows: [ScriptRowSpec]?

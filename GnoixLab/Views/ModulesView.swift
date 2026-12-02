@@ -4,6 +4,7 @@
 //
 
 import SwiftUI
+import Combine
 import PluginKit
 
 struct ModulesView: View {

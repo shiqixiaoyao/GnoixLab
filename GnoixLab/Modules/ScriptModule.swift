@@ -82,17 +82,17 @@ struct ScriptModuleView: View {
                 }
             }
 
-            ForEach(Array(sections.enumerated()), id: \.offset) { item in
+            ForEach(sections) { section in
                 Section {
-                    ForEach(Array((item.element.rows ?? []).enumerated()), id: \.offset) { rowItem in
-                        rowView(rowItem.element)
+                    ForEach(section.rows ?? []) { row in
+                        rowView(row)
                     }
                 } header: {
-                    if let header = item.element.header {
+                    if let header = section.header {
                         Text(header)
                     }
                 } footer: {
-                    if let footer = item.element.footer {
+                    if let footer = section.footer {
                         Text(footer)
                     }
                 }
