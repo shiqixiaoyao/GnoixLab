@@ -11,6 +11,24 @@ GnoixLab.app    SamplePlugin.framework
 （宿主外壳）      （示例原生插件，运行时从沙盒 dlopen）
 ```
 
+## 下载安装
+
+未签名 IPA 由 GitHub Actions 产出，挂在 Release 上：
+
+```
+https://github.com/shiqixiaoyao/GnoixLab/releases/latest
+```
+
+自己签：SideStore / AltStore / Sideloadly 都可以，免费证书 7 天有效。装完第一次启动会写 `Documents/launch.phase.txt`，起不来时先看这个文件（「文件」App → 我的 iPhone → GnoixLab）。
+
+## 装上先看什么（学习路径）
+
+1. **「模块」页** —— 列表来自 `ModuleRegistry.sortedModules`。内置的「宿主自检」显示注册表快照：内置模块、原生插件、脚本插件最终都落在同一张表里，装配层不区分来源。
+2. **「插件」页** —— 两个已装插件。「示例原生插件」的加载结果里能看到 `dlopen` 的原始报错（侧载必失败，正常）；「你好脚本」是 1.0.0，能正常进「模块」页渲染。
+3. **「仓库源」页** —— 默认已订阅本仓库的 `demo-repo/index.json`。点「你好脚本」的**更新**，1.0.0 → 1.1.0，回「插件」页对比 `loadNote` 变化。`demo_native` 故意缺二进制，装了必失败，正好对照报错。
+4. **「日志」页** —— 每次加载、拉源、报错都在这，按级别过滤。
+5. **「说明」页** —— 协议、加载七步、限制，装到手机上也能对着读。
+
 ## 为什么要编成动态 framework
 
 如果契约层被静态分别编进宿主和插件，两边各有一份 `ModuleRegistry.shared`。插件 `register()` 注册进自己那份，宿主查自己那份 —— 永远是空的。这也是上游 `BUILD_LIBRARY_FOR_DISTRIBUTION = YES`（稳定 ABI）的意义所在。
@@ -90,12 +108,25 @@ App 内置的默认源指向本仓库的 `demo-repo/index.json`，装完直接�
 
 ## 自己出一个包
 
-推到 GitHub 的 `main` 分支即触发 Actions：XcodeGen 生成工程 → Xcode 16.x 编 Release → 打未签名 IPA → 挂到 Release，同时跑一遍模拟器冒烟测试。
+推到 GitHub 的 `main` 分支即触发 Actions（只跑出 IPA 的 `build` job）：XcodeGen 生成工程 → Xcode 16.x 编 Release → 打未签名 IPA → 挂到 Release。
+
+模拟器冒烟（`smoke` job）只在手动触发时跑（`workflow_dispatch`），因为 push 时两个 job 会各编译一遍，编译错误完全一样，白等一轮。
 
 ```bash
 # 本机（有 Mac 时）
 brew install xcodegen && xcodegen generate && open GnoixLab.xcodeproj
 ```
+
+### 已验证
+
+2026-12-02，Actions 全绿。模拟器里实际启动并存活，`Documents/launch.phase.txt` 记录：
+
+```
+app.init → root.mounted → host.ready → builtin.registered
+→ repos.ready → plugins.ready → boot.done.modules=3
+```
+
+`modules=3` = 内置「宿主自检」+ 原生插件 `SamplePlugin` + 脚本插件 `hello_js`。也就是说原生 `dlopen` 那条路径在模拟器上是真跑通的；到真机侧载环境才会被代码签名拦下 —— 这正好构成对照实验。
 
 ## 目录
 

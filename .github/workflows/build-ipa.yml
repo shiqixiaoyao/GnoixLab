@@ -6,6 +6,8 @@ on:
     paths-ignore:
       - "ci-log.txt"
       - "ci-status.txt"
+      - "**.md"
+      - "demo-repo/**"
   workflow_dispatch:
 
 permissions:

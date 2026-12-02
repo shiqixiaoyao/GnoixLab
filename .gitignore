@@ -13,3 +13,5 @@ Payload/
 # CI 产出
 build.log
 sim-*.log
+ci-log.txt
+ci-status.txt
